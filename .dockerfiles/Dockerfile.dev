@@ -1,0 +1,28 @@
+# Start from a Node.js base image
+FROM node:18-alpine
+
+# Set the working directory inside the container
+WORKDIR /usr/src/app
+
+# Install pnpm globally for use in the container
+RUN npm install -g pnpm
+
+# Copy package.json and the lockfile to leverage Docker layer caching
+COPY package.json pnpm-lock.yaml ./
+
+# Install all dependencies, including dev dependencies
+RUN pnpm install --frozen-lockfile
+
+# Copy the Prisma schema
+COPY prisma ./prisma/
+
+# Copy the rest of the application source code
+# This will be overridden by a volume mount in docker-compose, but it's good practice to have it here.
+COPY . .
+
+# Expose the port the app runs on
+EXPOSE 8080
+
+# The command to start the development server with hot-reloading
+# It uses the "dev" script from our package.json
+CMD [ "pnpm", "run", "dev" ]
