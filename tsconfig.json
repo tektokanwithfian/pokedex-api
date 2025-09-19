@@ -3,9 +3,10 @@
     "baseUrl": "src",
     "paths": {
       "@/*": ["*"],
-      "@/interface/*": ["interface/*"],
       "@/adapter/*": ["adapter/*"],
       "@/api/*": ["api/*"],
+      "@/middleware/*": ["middleware/*"],
+      "@/modules/*": ["modules/*"],
       "@/types/*": ["types/*"],
     },
     "rootDir": "src",

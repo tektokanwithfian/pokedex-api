@@ -3,9 +3,9 @@ import { aggregate } from '@/modules/search.js'
 import { schema } from './aggregate-schema.js'
 
 import type { Pokemon } from '@prisma/client'
-import type { Request, Response } from 'express'
+import type { NextFunction, Request, Response } from 'express'
 
-export async function GET(req: Request, res: Response) {
+export async function GET(req: Request, res: Response, next: NextFunction) {
   try {
     const { paging, query } = schema.parse(req.query)
 
@@ -26,9 +26,6 @@ export async function GET(req: Request, res: Response) {
       data: result,
     })
   } catch (error) {
-    if (error instanceof Error) {
-      return res.status(400).json({ message: 'Invalid request', details: error.message })
-    }
-    return res.status(500).json({ message: 'Internal Server Error' })
+    return next(error)
   }
 }

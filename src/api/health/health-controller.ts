@@ -1,14 +1,13 @@
 import { prisma } from '@/adapter/database/prisma/prisma.js'
 
-import type { Request, Response } from 'express'
+import type { NextFunction, Request, Response } from 'express'
 
-export async function GET(req: Request, res: Response) {
+export async function GET(req: Request, res: Response, next: NextFunction) {
   try {
     await prisma.$queryRaw`SELECT 1`
 
     res.status(200).json({ status: 'ok', database: 'healthy' })
   } catch (error) {
-    console.error('Health check failed:', error)
-    res.status(503).json({ status: 'error', database: 'unhealthy' })
+    return next(error)
   }
 }

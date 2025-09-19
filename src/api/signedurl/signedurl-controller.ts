@@ -2,9 +2,9 @@ import storage from '@/modules/storage.js'
 
 import { schema } from './signedurl-schema.js'
 
-import type { Request, Response } from 'express'
+import type { NextFunction, Request, Response } from 'express'
 
-export async function POST(req: Request, res: Response) {
+export async function POST(req: Request, res: Response, next: NextFunction) {
   try {
     const { key } = schema.parse(req.body)
 
@@ -22,14 +22,11 @@ export async function POST(req: Request, res: Response) {
       data: result,
     })
   } catch (error) {
-    if (error instanceof Error) {
-      return res.status(400).json({ message: 'Invalid request', details: error.message })
-    }
-    return res.status(500).json({ message: 'Internal Server Error' })
+    return next(error)
   }
 }
 
-export async function PUT(req: Request, res: Response) {
+export async function PUT(req: Request, res: Response, next: NextFunction) {
   try {
     const { key, type } = schema.parse(req.body)
 
@@ -50,9 +47,6 @@ export async function PUT(req: Request, res: Response) {
       data: result,
     })
   } catch (error) {
-    if (error instanceof Error) {
-      return res.status(400).json({ message: 'Invalid request', details: error.message })
-    }
-    return res.status(500).json({ message: 'Internal Server Error' })
+    return next(error)
   }
 }
