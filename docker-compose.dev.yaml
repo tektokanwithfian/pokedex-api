@@ -41,7 +41,8 @@ services:
       - '8080:8080'
     env_file: .env
     volumes:      
-      - ./src:/usr/src/app/src
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
     depends_on:      
       db:
         condition: service_healthy
