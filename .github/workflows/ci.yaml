@@ -1,0 +1,80 @@
+name: Backend CI - Build and Publish Image
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  ARTIFACT_REGISTRY: ${{ vars.ARTIFACT_REGISTRY }}
+  SERVICE_NAME: 'pokedex-api'
+  IMAGE_NAME: ${{ vars.ARTIFACT_REGISTRY }}/${{ vars.GCP_PROJECT_ID }}/${{ vars.SERVICE_NAME }}
+
+permissions:
+  contents: 'read'
+  id-token: 'write'
+
+jobs:
+  build-and-publish:
+    name: Build and Publish to GAR
+    runs-on: ubuntu-latest
+    
+    environment: production
+    
+    steps:
+      - name: '1. Checkout Code'
+        uses: actions/checkout@v4
+
+      - name: '2. Set up Node.js and pnpm'
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: '3. Install Dependencies'
+        run: pnpm install --frozen-lockfile
+
+      - name: '4. Lint Code'
+        run: pnpm run lint
+
+      # --- Placeholder for Backend Testing ---
+      # - name: '5. Run Unit & Integration Tests'
+      #   run: pnpm run test
+
+      - name: '6. Authenticate to Google Cloud'
+        id: auth
+        uses: 'google-github-actions/auth@v2'
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.GSA_EMAIL }}
+
+      - name: '7. Build and Push Production Docker Image'
+        run: |
+          # Configure Docker to authenticate with Google Artifact Registry
+          gcloud auth configure-docker ${{ env.ARTIFACT_REGISTRY }}
+          
+          # Build the production image using the production Dockerfile
+          # We tag the image with the Git tag (e.g., v1.2.3) for versioning
+          docker build \
+            -t ${{ env.IMAGE_NAME }}:${{ github.ref_name }} \
+            -t ${{ env.IMAGE_NAME }}:latest \
+            . -f Dockerfile
+          
+          # Push both the version tag and the 'latest' tag
+          docker push ${{ env.IMAGE_NAME }}:${{ github.ref_name }}
+          docker push ${{ env.IMAGE_NAME }}:latest
+          
+      - name: '8. Trigger Deployment Workflow'
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.PAT_TOKEN }}
+          repository: <org>/pokedex-api-config
+          event-type: deploy-api
+          client-payload: >
+            {
+              "image_tag": "${{ github.ref_name }}"
+            }
